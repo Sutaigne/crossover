@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: python parity port
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile all modules (parse check)
+        run: python -m compileall -q src
+      - name: Import smoke test
+        run: |
+          python -c "import sys; sys.path.insert(0, 'src'); import alibi.keywords, alibi.utils, alibi.recency, alibi.scanners, alibi.snapshots, alibi.loldrivers, alibi.reports, alibi.visual_companion, alibi.forensic_scan, alibi.console_rig_audit; print('imports OK')"
+      - name: Install and run pytest
+        run: |
+          python -m pip install -e .[dev]
+          pytest -q
+      - name: Render example reports
+        run: python examples/generate_example.py
